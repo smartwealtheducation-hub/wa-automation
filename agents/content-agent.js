@@ -314,11 +314,17 @@ ${OWN_OFFER_SUMMARY}
     YouTube Channel Automation). If nothing matches closely, use Content Engine.
   - "headline": 4-9 words, in the spirit of "Rather have this done for you?",
     tied to this article's task (e.g. "Rather have your blog written for you?").
-  - "text": 1-2 plain, friendly sentences (max 45 words) in the first person,
-    saying it is your own small service, Steady Engine, and what it would take
-    off the reader's plate for THIS article's task. Mention the free live demo
-    if that service has one. No prices, no hype, no urgency, no claims about
-    income, traffic, rankings, views or results. Do not mention Wealthy Affiliate.
+  - "text": 1-2 short, friendly sentences (max 40 words) speaking to two kinds of
+    reader: people who already have a small business, and people who want to
+    build one with less effort but don't have the time. Then say what STEADY
+    ENGINE takes off their plate for THIS article's task. Model it on:
+    "Already run a small business, or want to build one with less effort but
+    short on time? STEADY ENGINE writes and publishes your articles for you."
+    Always write the name as "STEADY ENGINE" (capitals). Do NOT write in the first
+    person ("I run", "my service", "my business") - keep it about the reader.
+    Mention the free demo only if that service has one, and only briefly. No
+    prices, no hype, no urgency, no claims about income, traffic, rankings,
+    views or results. Do not mention Wealthy Affiliate.
   - "button": 2-5 words, e.g. "Try the free demo" or "See how it works".
   - "image_prompt": a short scene for a flat illustration of that task being
     handled for someone (e.g. a relaxed business owner while a laptop publishes
@@ -839,7 +845,7 @@ async function publishToWordPress(title, contentHtml, metaDescription, featuredM
 const DEFAULT_OFFER_CTA = {
   service: "Content Engine",
   headline: "Rather have this done for you?",
-  text: "I run a small service called Steady Engine that builds and runs this kind of thing for UK small businesses, by email, with no calls. You can try a free live demo first.",
+  text: "Already run a small business, or want to build one with less effort but short on time? STEADY ENGINE sets up and runs this kind of thing for you.",
   button: "See how it works",
   image_prompt:
     "a relaxed small business owner with a coffee while a laptop handles marketing tasks automatically",
@@ -867,7 +873,6 @@ function buildOfferBoxHtml(cta, image) {
   <h3 style="margin:0 0 10px;">${escapeHtml(cta.headline)}</h3>
   <p style="margin:0 0 16px;">${escapeHtml(cta.text)}</p>
   <a href="${escapeHtml(OWN_OFFER_LINK)}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 20px;background:#1f3a5f;color:#fff;text-decoration:none;border-radius:6px;font-weight:600;">${escapeHtml(cta.button)} &rarr;</a>
-  <p style="margin:12px 0 0;font-size:13px;color:#5b6b7b;">Steady Engine is my own business.</p>
 </div>`;
 }
 
