@@ -31,6 +31,34 @@ const PLAYLIST_BY_CATEGORY = {
   trading: YOUTUBE_PLAYLIST_TRADING,
 };
 
+// ---- Own offer: Steady Engine ----
+// The owner's own done-for-you service business. Override the URL with an
+// OWN_OFFER_LINK secret if the landing page ever moves.
+const OWN_OFFER_LINK =
+  process.env.OWN_OFFER_LINK || "https://steadyengine.github.io/";
+
+// Summary of the landing page so the writer knows what it is mentioning.
+// Keep this in sync with the page if the services change. Prices are
+// deliberately left out - the article points to the page for current pricing.
+const OWN_OFFER_SUMMARY = `Steady Engine (${OWN_OFFER_LINK}) is the site owner's own UK business.
+It sells done-for-you online services, handled entirely by email and online
+forms (no calls or meetings), with fixed prices and nothing going live without
+the client's approval. Clients own their domain, content and system, and
+monthly plans can be cancelled any time. Tagline: "Automation that keeps running."
+Services:
+- Content Engine: articles in the business's own voice with custom images,
+  LinkedIn posts and a short email, published on a schedule. Free live demo:
+  "Send me my free article" (sample article usually within ~2 minutes).
+- Lead Follow-up System: instant personalised replies to enquiries, logging to
+  a CRM or Google Sheet, booking links, follow-ups and a weekly report. Core
+  idea: most enquiries go to whoever replies first. Free live demo: "Send test
+  enquiry" (reply within about a minute).
+- Business Websites (WordPress): fixed-price builds, live in about 7-14 days,
+  optional monthly care plans.
+- YouTube Channel Automation: managed uploads of your own videos, custom
+  thumbnails, or an AI channel built from zero. No guarantee of views,
+  subscribers or monetisation.`;
+
 const USED_TOPICS_FILE = new URL("../used-topics.json", import.meta.url);
 const USED_VIDEOS_FILE = new URL("../used-videos.json", import.meta.url);
 
@@ -268,6 +296,34 @@ async function writeArticle(topicData, category) {
     ? financeAffiliateBlock
     : standardAffiliateBlock;
 
+  // Steady Engine is NOT mentioned in the article body. Instead the writer
+  // drafts a short end-of-post box (offer_cta) that main() appends with its
+  // own image. Finance posts get no box.
+  const ownOfferBlock = category?.isFinance
+    ? `- Do NOT mention Steady Engine or ${OWN_OFFER_LINK} anywhere in this
+  trading/finance article, and return "offer_cta": null in the JSON.`
+    : `- Do NOT mention Steady Engine or ${OWN_OFFER_LINK} in body_html. Instead, write
+  a short end-of-post box and return it as "offer_cta" in the JSON. Background on
+  the business (it is the site owner's own service):
+${OWN_OFFER_SUMMARY}
+  Rules for offer_cta:
+  - "service": pick the ONE service above that best matches what this article
+    taught a reader to do themselves (website topics -> Business Websites;
+    blogging/content/SEO/social posting -> Content Engine; leads, enquiries,
+    email lists, customer replies -> Lead Follow-up System; video/YouTube ->
+    YouTube Channel Automation). If nothing matches closely, use Content Engine.
+  - "headline": 4-9 words, in the spirit of "Rather have this done for you?",
+    tied to this article's task (e.g. "Rather have your blog written for you?").
+  - "text": 1-2 plain, friendly sentences (max 45 words) in the first person,
+    saying it is your own small service, Steady Engine, and what it would take
+    off the reader's plate for THIS article's task. Mention the free live demo
+    if that service has one. No prices, no hype, no urgency, no claims about
+    income, traffic, rankings, views or results. Do not mention Wealthy Affiliate.
+  - "button": 2-5 words, e.g. "Try the free demo" or "See how it works".
+  - "image_prompt": a short scene for a flat illustration of that task being
+    handled for someone (e.g. a relaxed business owner while a laptop publishes
+    articles by itself), related to this article's topic. No text in the image.`;
+
   const prompt = `Write a complete, genuinely helpful blog post for total beginners.
 
 Title: ${topicData.title}
@@ -285,6 +341,7 @@ Requirements:
 - Use clear H2 subheadings (as HTML <h2> tags) - aim for 5-7 sections given the length
 - Plain, friendly, beginner-safe tone
 ${affiliateBlock}
+${ownOfferBlock}
 - Insert the literal marker [IMAGE_1] on its own line roughly one-third of the
   way through the article, and [IMAGE_2] on its own line roughly two-thirds of
   the way through, at natural section breaks where an illustration would help.
@@ -306,6 +363,7 @@ Respond ONLY with JSON, no preamble, no code fences:
   "meta_description": "...",
   "internal_link_ideas": ["...", "..."],
   "tags": ["...", "...", "..."],
+  "offer_cta": {"service": "...", "headline": "...", "text": "...", "button": "...", "image_prompt": "..."},
   "image_prompts": {
     "image_1": "short descriptive scene for the image at [IMAGE_1], no text/words in the image",
     "image_2": "short descriptive scene for the image at [IMAGE_2], no text/words in the image"
@@ -775,6 +833,44 @@ async function publishToWordPress(title, contentHtml, metaDescription, featuredM
   return await res.json();
 }
 
+// ---- End-of-post Steady Engine box ----
+
+// Used if the writer leaves offer_cta out, so the box still appears.
+const DEFAULT_OFFER_CTA = {
+  service: "Content Engine",
+  headline: "Rather have this done for you?",
+  text: "I run a small service called Steady Engine that builds and runs this kind of thing for UK small businesses, by email, with no calls. You can try a free live demo first.",
+  button: "See how it works",
+  image_prompt:
+    "a relaxed small business owner with a coffee while a laptop handles marketing tasks automatically",
+};
+
+function normaliseOfferCta(cta) {
+  const pick = (v, fallback, max) =>
+    typeof v === "string" && v.trim() ? v.trim().slice(0, max) : fallback;
+  return {
+    service: pick(cta?.service, DEFAULT_OFFER_CTA.service, 60),
+    headline: pick(cta?.headline, DEFAULT_OFFER_CTA.headline, 80),
+    text: pick(cta?.text, DEFAULT_OFFER_CTA.text, 400),
+    button: pick(cta?.button, DEFAULT_OFFER_CTA.button, 40),
+    image_prompt: pick(cta?.image_prompt, DEFAULT_OFFER_CTA.image_prompt, 300),
+  };
+}
+
+function buildOfferBoxHtml(cta, image) {
+  const imgHtml = image?.url
+    ? `<img src="${escapeHtml(image.url)}" alt="${escapeHtml(cta.image_prompt)}" style="width:100%;max-width:640px;height:auto;border-radius:8px;margin:0 auto 16px;display:block;" />`
+    : "";
+  return `
+<div class="steady-engine-cta" style="margin:40px 0 8px;padding:24px;border:1px solid #d9e2ec;border-radius:12px;background:#f5f8fb;text-align:center;">
+  ${imgHtml}
+  <h3 style="margin:0 0 10px;">${escapeHtml(cta.headline)}</h3>
+  <p style="margin:0 0 16px;">${escapeHtml(cta.text)}</p>
+  <a href="${escapeHtml(OWN_OFFER_LINK)}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 20px;background:#1f3a5f;color:#fff;text-decoration:none;border-radius:6px;font-weight:600;">${escapeHtml(cta.button)} &rarr;</a>
+  <p style="margin:12px 0 0;font-size:13px;color:#5b6b7b;">Steady Engine is my own business.</p>
+</div>`;
+}
+
 function insertInlineImages(bodyHtml, image1Url, image1Alt, image2Url, image2Alt) {
   const img1Tag = `<img src="${image1Url}" alt="${escapeHtml(image1Alt)}" style="max-width:100%;height:auto;" />`;
   const img2Tag = `<img src="${image2Url}" alt="${escapeHtml(image2Alt)}" style="max-width:100%;height:auto;" />`;
@@ -896,6 +992,22 @@ async function main() {
     finalBody += buildTradingDisclaimerHtml();
   }
   finalBody += endCardsHtml;
+
+  // Last thing in the post: the Steady Engine "done for you" box (not on
+  // finance posts). An image failure must not stop the article publishing.
+  if (!category.isFinance) {
+    const offerCta = normaliseOfferCta(article.offer_cta);
+    let offerImage = null;
+    try {
+      console.log("Pausing 45s before next upload to respect WordPress rate limits...");
+      await sleep(45000);
+      console.log(`Generating Steady Engine box image (${offerCta.service})...`);
+      offerImage = await createInlineImage(topicData.title, offerCta.image_prompt, 3);
+    } catch (err) {
+      console.log("Steady Engine box image failed, adding box without image:", err.message);
+    }
+    finalBody += buildOfferBoxHtml(offerCta, offerImage);
+  }
 
   console.log("Publishing to WordPress...");
   const post = await publishToWordPress(
